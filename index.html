@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#a5c97a" />
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><path d='M8 1C5 5 3 7.500 3 10a5 5 0 0 0 10 0C13 7.500 11 5 8 1z' fill='%231769a8'/></svg>" />
+    <title>Campo incremental</title>
+    <meta name="claude:search" content="Juego incremental (idle) en español sobre regar y hacer crecer un campo. Se riega a mano, se compran terreno y bombas, se abren campos con goteo, aspersores, pivote y cañón viajero, se transporta la cosecha desde vans hasta naves espaciales, se colonizan planetas y se plantan cultivos cada vez más caros. Vista aérea simple del campo en verdes y azules." />
+  </head>
+  <body>
+    <main>
+      <section class="campo" aria-label="Tu campo">
+        <header>
+          <h1 id="dinero">$0</h1>
+          <p id="ingreso">$0 por segundo</p>
+        </header>
+
+        <div id="lugares" class="campos lugares" role="group" aria-label="Lugares"></div>
+        <div id="campos" class="campos" role="group" aria-label="Campos"></div>
+
+        <canvas id="lienzo" role="img" aria-label="Vista aérea del campo"></canvas>
+        <canvas id="rutas" role="img" aria-label="Rutas de transporte" hidden></canvas>
+        <p id="escala"></p>
+
+        <div class="agua">
+          <div class="tuberia"><div id="caudal"></div></div>
+          <p id="diagnostico"></p>
+          <p id="litros"></p>
+        </div>
+
+        <button id="regar" class="regar" type="button">
+          <span id="herramienta">Regar a mano</span>
+          <b id="manual">+$1</b>
+        </button>
+      </section>
+
+      <section class="tienda" aria-label="Mejoras">
+        <div id="aviso" class="aviso" role="status" hidden>
+          <p></p>
+          <button type="button">Cerrar</button>
+        </div>
+
+        <div class="titulo">
+          <h2 id="nombre-campo"></h2>
+          <div class="cantidad" id="cantidad" role="group" aria-label="Cuántos comprar">
+            <button type="button" data-cantidad="1">×1</button>
+            <button type="button" data-cantidad="10">×10</button>
+            <button type="button" data-cantidad="max">Máx.</button>
+          </div>
+        </div>
+        <p id="ayuda-campo" class="ayuda"></p>
+        <ul id="equipos"></ul>
+
+        <ul id="flota" hidden></ul>
+
+        <div id="siembra">
+          <h2>Qué plantar</h2>
+          <ul id="cultivos"></ul>
+        </div>
+
+        <footer>
+          <p id="guardado">Se guarda solo cada 10 segundos</p>
+          <button id="reiniciar" type="button">Empezar de cero</button>
+        </footer>
+        <details>
+          <summary>Llevar la partida a otro dispositivo</summary>
+          <textarea id="codigo" rows="3" aria-label="Código de la partida" placeholder="Pega aquí el código de tu partida"></textarea>
+          <p id="traslado" role="status">Cargar un código reemplaza la partida de este navegador.</p>
+          <button id="copiar" type="button">Copiar mi partida</button>
+          <button id="pegar" type="button">Cargar el código</button>
+        </details>
+      </section>
+    </main>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

@@ -1,0 +1,23 @@
+{
+  "name": "campo-incremental",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "compartir": "tsc --noEmit && vite build --mode compartir",
+    "preview": "vite preview",
+    "test": "vitest run",
+    "ritmo": "vitest run src/ritmo.test.ts --disable-console-intercept"
+  },
+  "dependencies": {
+    "@fontsource/barlow": "^5.3.1",
+    "break_infinity.js": "^2.2.0"
+  },
+  "devDependencies": {
+    "typescript": "^7.0.2",
+    "vite": "^8.4.3",
+    "vitest": "^5.1.2"
+  }
+}

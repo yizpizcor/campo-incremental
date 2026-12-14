@@ -1,0 +1,493 @@
+:root {
+  --pasto: #a5c97a;
+  --tinta: #16301d;
+  --tierra: #6b4129;
+  --agua: #1769a8;
+  --papel: #f7faf3;
+  --linea: #cfdcc4;
+  --apagado: #566a58;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+}
+
+body {
+  font: 400 1rem/1.35 Barlow, 'Segoe UI', sans-serif;
+  font-variant-numeric: tabular-nums;
+  color: var(--tinta);
+  background: var(--pasto);
+}
+
+button {
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+:focus-visible {
+  outline: 3px solid var(--agua);
+  outline-offset: 2px;
+}
+
+main {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 27rem;
+  min-height: 100vh;
+}
+
+/* Un botón por campo; el elegido se une al terreno que muestra. */
+.campos {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.5rem;
+  margin-top: 1rem;
+}
+
+.lugares {
+  grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr));
+}
+
+.lugares + .campos {
+  margin-top: 0.5rem;
+}
+
+.lugares .logistica {
+  border-color: var(--tierra);
+}
+
+.lugares .logistica[aria-pressed='true'] {
+  background: var(--tierra);
+}
+
+.campos button {
+  padding: 0.5rem 0.7rem;
+  border: 2px solid var(--tinta);
+  border-radius: 8px;
+  background: none;
+  text-align: left;
+  line-height: 1.2;
+}
+
+.campos[hidden],
+canvas[hidden],
+.campos button[hidden] {
+  display: none;
+}
+
+.campos strong {
+  display: block;
+  font-weight: 600;
+}
+
+.campos button[aria-pressed='true'] {
+  color: #fff;
+  background: var(--tinta);
+}
+
+.campos .cerrado {
+  border-style: dashed;
+}
+
+.campos .cerrado:enabled {
+  border-style: solid;
+  border-color: #2d6a35;
+  color: #fff;
+  background: #2d6a35;
+}
+
+.campos .cerrado:disabled {
+  cursor: default;
+}
+
+/* El campo: ocupa todo el pasto, sin tarjeta. */
+.campo {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  padding: 1.5rem 2rem;
+  display: flex;
+  flex-direction: column;
+}
+
+#dinero {
+  font-size: clamp(2.25rem, 5vw, 4rem);
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.02em;
+}
+
+#ingreso {
+  margin-top: 0.35rem;
+  font-size: 1.2rem;
+  font-weight: 500;
+}
+
+#lienzo,
+#rutas {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  margin: 1rem 0 0.25rem;
+}
+
+#escala {
+  min-height: 1.35em;
+  font-size: 0.95rem;
+}
+
+/* La tubería: cuánta agua llega de toda la que pide el campo. */
+.agua {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0.35rem 1rem;
+  margin: 0.5rem 0 1rem;
+}
+
+.tuberia {
+  grid-column: 1 / -1;
+  height: 1.5rem;
+  padding: 4px;
+  border-radius: 99px;
+  background: var(--tinta);
+  overflow: hidden;
+}
+
+#caudal {
+  height: 100%;
+  border-radius: 99px;
+  background: #4fb0ea;
+  transform-origin: left;
+  transform: scaleX(0);
+}
+
+#diagnostico {
+  font-weight: 600;
+}
+
+.regar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0.9rem 1.25rem;
+  border: 0;
+  border-radius: 10px;
+  color: #fff;
+  background: var(--agua);
+  font-size: 1.15rem;
+  font-weight: 600;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.regar:hover {
+  background: #125a91;
+}
+
+.regar:active {
+  transform: translateY(2px);
+}
+
+.tienda {
+  padding: 1.5rem;
+  background: var(--papel);
+}
+
+.titulo {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+h2 {
+  font-size: 1.35rem;
+  font-weight: 700;
+}
+
+ul {
+  list-style: none;
+  padding: 0;
+  margin: 0.5rem 0 1.75rem;
+}
+
+li {
+  border-top: 1px solid var(--linea);
+}
+
+li:last-child {
+  border-bottom: 1px solid var(--linea);
+}
+
+.cantidad {
+  display: flex;
+  gap: 0.25rem;
+}
+
+.cantidad button {
+  min-width: 3rem;
+  padding: 0.35rem 0.6rem;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  font-weight: 600;
+}
+
+.cantidad button[aria-pressed='true'] {
+  color: #fff;
+  background: var(--tinta);
+}
+
+#ayuda-campo {
+  margin-top: 0.15rem;
+}
+
+li[hidden] {
+  display: none;
+}
+
+.acomoda {
+  display: inline-block;
+  margin-left: 0.4rem;
+  padding: 0 0.4rem;
+  border-radius: 4px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: #fff;
+  background: #2d6a35;
+}
+
+.acomoda[hidden] {
+  display: none;
+}
+
+.equipo {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 8.5rem;
+  gap: 0 1rem;
+  align-items: center;
+  padding: 0.7rem 0;
+}
+
+.equipo h3,
+.cultivo strong {
+  font-size: 1.1rem;
+  font-weight: 600;
+}
+
+.equipo h3 span {
+  font-weight: 400;
+  color: var(--apagado);
+}
+
+.ayuda,
+.detalle {
+  font-size: 0.92rem;
+  color: var(--apagado);
+}
+
+.comprar {
+  min-height: 3.4rem;
+  padding: 0.35rem 0.5rem;
+  border: 0;
+  border-radius: 8px;
+  color: #fff;
+  background: #2d6a35;
+  line-height: 1.2;
+}
+
+.comprar:hover:enabled {
+  background: #23552a;
+}
+
+.comprar:disabled {
+  color: var(--apagado);
+  background: #e3eadb;
+  cursor: default;
+}
+
+.comprar b {
+  display: block;
+  font-weight: 700;
+}
+
+.comprar small {
+  font-size: 0.85rem;
+}
+
+.progreso {
+  height: 4px;
+  margin-top: 0.4rem;
+  border-radius: 2px;
+  background: var(--linea);
+  overflow: hidden;
+}
+
+.progreso div {
+  height: 100%;
+  background: var(--tierra);
+  transform-origin: left;
+}
+
+/* La mejora que destraba la ganancia ahora mismo. */
+.equipo.urgente h3::after {
+  content: 'Te frena';
+  display: inline-block;
+  white-space: nowrap;
+  margin-left: 0.5rem;
+  padding: 0.1rem 0.45rem;
+  border-radius: 4px;
+  font-size: 0.82rem;
+  color: #fff;
+  background: var(--tierra);
+}
+
+.cultivo {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 1.5rem minmax(0, 1fr) auto;
+  gap: 0.75rem;
+  align-items: center;
+  padding: 0.7rem 0;
+  border: 0;
+  background: none;
+  text-align: left;
+}
+
+.cultivo:disabled {
+  cursor: default;
+}
+
+.cultivo .semilla {
+  width: 1.5rem;
+  height: 1.5rem;
+  border-radius: 50%;
+  background: var(--color);
+}
+
+.cultivo:disabled .semilla {
+  opacity: 0.4;
+}
+
+.cultivo .estado {
+  text-align: right;
+  font-weight: 600;
+}
+
+.cultivo .estado small {
+  display: block;
+  font-size: 0.88rem;
+  font-weight: 400;
+  color: var(--apagado);
+}
+
+.cultivo[aria-pressed='true'] .semilla {
+  box-shadow: 0 0 0 3px var(--papel), 0 0 0 6px var(--tinta);
+}
+
+.aviso {
+  display: flex;
+  gap: 1rem;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 1.25rem;
+  padding: 0.75rem 1rem;
+  border-radius: 8px;
+  background: #d3e8f6;
+}
+
+.aviso[hidden] {
+  display: none;
+}
+
+.aviso button,
+footer button {
+  padding: 0.35rem 0;
+  border: 0;
+  background: none;
+  text-decoration: underline;
+}
+
+footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  font-size: 0.92rem;
+  color: var(--apagado);
+}
+
+details {
+  margin-top: 1rem;
+  font-size: 0.92rem;
+  color: var(--apagado);
+}
+
+summary {
+  cursor: pointer;
+}
+
+textarea {
+  width: 100%;
+  margin: 0.6rem 0 0.3rem;
+  padding: 0.5rem;
+  border: 1px solid var(--apagado);
+  border-radius: 6px;
+  font: 1rem/1.3 Consolas, monospace;
+  resize: vertical;
+}
+
+details button {
+  margin: 0.6rem 0.4rem 0 0;
+  padding: 0.5rem 0.8rem;
+  border: 2px solid var(--tinta);
+  border-radius: 8px;
+  color: var(--tinta);
+  background: none;
+  font-weight: 600;
+}
+
+@media (max-width: 860px) {
+  main {
+    display: block;
+  }
+
+  .campo {
+    position: static;
+    height: auto;
+    padding: 0 1rem 1rem;
+  }
+
+  .campo header {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    padding: 0.75rem 0;
+    background: var(--pasto);
+  }
+
+  .campos {
+    grid-template-columns: 1fr 1fr;
+    margin: 0.25rem 0 0.75rem;
+  }
+
+  .lugares {
+    margin-bottom: 0.5rem;
+  }
+
+  .agua {
+    grid-template-columns: 1fr;
+  }
+
+  #lienzo,
+  #rutas {
+    flex: none;
+    height: 42vh;
+    margin-top: 0;
+  }
+
+  .tienda {
+    padding: 1.25rem 1rem;
+  }
+}
