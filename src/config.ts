@@ -147,30 +147,33 @@ export const CULTIVOS = {
 export type CultivoId = keyof typeof CULTIVOS;
 export const CULTIVO_IDS = Object.keys(CULTIVOS) as CultivoId[];
 
-// La cosecha se vende barata en el campo. Cada transporte la lleva a un mercado
-// que paga mejor, hasta donde alcance su carga. Se compran en este orden.
+// Cada transporte lleva la cosecha a un mercado más lejano y multiplica todas
+// las ventas. Cada unidad suma lo mismo, pero cuesta CRECIMIENTO_FLOTA veces más.
 export interface Vehiculo {
   nombre: string;
   destino: string;
-  /** Veces que paga ese mercado comparado con vender en el campo. */
-  precio: number;
+  /** Lo que suma cada unidad al multiplicador de ventas de este transporte. */
+  suma: number;
   costoBase: number;
-  /** Cosecha por segundo (a precio de campo) que mueve cada nivel. */
-  aporte: number;
 }
 
+export const CRECIMIENTO_FLOTA = 3;
+
+/** Unidades que se pueden tener de cada transporte. */
+export const MAX_FLOTA = 10;
+
 export const VEHICULOS: Vehiculo[] = [
-  { nombre: 'Van', destino: 'Pueblo vecino', precio: 1.5, costoBase: 1e6, aporte: 2e3 },
-  { nombre: 'Camión', destino: 'La ciudad', precio: 2, costoBase: 5e9, aporte: 5e6 },
-  { nombre: 'Tren de carga', destino: 'Otras regiones', precio: 3, costoBase: 1e13, aporte: 5e9 },
-  { nombre: 'Barco carguero', destino: 'Otros continentes', precio: 4, costoBase: 1e17, aporte: 2e13 },
-  { nombre: 'Avión de carga', destino: 'El mundo en un día', precio: 6, costoBase: 1e21, aporte: 1e17 },
-  { nombre: 'Cohete', destino: 'Estación orbital', precio: 8, costoBase: 1e24, aporte: 5e19 },
-  { nombre: 'Nave espacial', destino: 'Colonias de la Luna', precio: 12, costoBase: 1e27, aporte: 3e22 },
-  { nombre: 'Nave nuclear', destino: 'Colonias de Marte', precio: 16, costoBase: 1e42, aporte: 3e38 },
-  { nombre: 'Velero solar', destino: 'Lunas de Júpiter', precio: 20, costoBase: 1e58, aporte: 3e54 },
-  { nombre: 'Nave de fusión', destino: 'Lunas de Saturno', precio: 25, costoBase: 1e74, aporte: 3e70 },
-  { nombre: 'Nave de curvatura', destino: 'Otras estrellas', precio: 30, costoBase: 1e90, aporte: 3e86 },
+  { nombre: 'Van', destino: 'Pueblo vecino', suma: 0.1, costoBase: 1e6 },
+  { nombre: 'Camión', destino: 'La ciudad', suma: 0.1, costoBase: 5e9 },
+  { nombre: 'Tren de carga', destino: 'Otras regiones', suma: 0.1, costoBase: 1e13 },
+  { nombre: 'Barco carguero', destino: 'Otros continentes', suma: 0.1, costoBase: 1e17 },
+  { nombre: 'Avión de carga', destino: 'El mundo en un día', suma: 0.1, costoBase: 1e21 },
+  { nombre: 'Cohete', destino: 'Estación orbital', suma: 0.1, costoBase: 1e24 },
+  { nombre: 'Nave espacial', destino: 'Colonias de la Luna', suma: 0.1, costoBase: 1.3e29 },
+  { nombre: 'Nave nuclear', destino: 'Colonias de Marte', suma: 0.1, costoBase: 2.6e44 },
+  { nombre: 'Velero solar', destino: 'Lunas de Júpiter', suma: 0.1, costoBase: 5.1e60 },
+  { nombre: 'Nave de fusión', destino: 'Lunas de Saturno', suma: 0.1, costoBase: 1e77 },
+  { nombre: 'Nave de curvatura', destino: 'Otras estrellas', suma: 0.1, costoBase: 2e93 },
 ];
 
 // Cada planeta tiene los mismos cuatro campos que la Tierra, a otra escala.
@@ -204,9 +207,9 @@ export const PLANETAS: Planeta[] = [
   {
     nombre: 'Luna',
     ayuda: 'Con poca gravedad se gasta la mitad del agua',
-    costo: 3e28,
+    costo: 3.8e30,
     nave: 6,
-    escala: 1e26,
+    escala: 1.3e28,
     rinde: 2e24,
     agua: 0.5,
     colores: { fondo: '#c9ced1', seca: '#8d9398', mojada: '#555c63' },
@@ -214,9 +217,9 @@ export const PLANETAS: Planeta[] = [
   {
     nombre: 'Marte',
     ayuda: 'El suelo rojo favorece a los cereales',
-    costo: 1e44,
+    costo: 2.6e46,
     nave: 7,
-    escala: 1e42,
+    escala: 2.6e44,
     rinde: 2e40,
     familia: 'cereal',
     colores: { fondo: '#e5a97f', seca: '#b35c37', mojada: '#74331f' },
@@ -224,9 +227,9 @@ export const PLANETAS: Planeta[] = [
   {
     nombre: 'Europa',
     ayuda: 'Un océano bajo el hielo: se gasta un quinto del agua',
-    costo: 1e60,
+    costo: 5.1e62,
     nave: 8,
-    escala: 1e58,
+    escala: 5.1e60,
     rinde: 2e56,
     agua: 0.2,
     colores: { fondo: '#b9d9e6', seca: '#8fa3ad', mojada: '#4b6675' },
@@ -234,9 +237,9 @@ export const PLANETAS: Planeta[] = [
   {
     nombre: 'Titán',
     ayuda: 'Su neblina cálida favorece a los tropicales',
-    costo: 1e76,
+    costo: 1e79,
     nave: 9,
-    escala: 1e74,
+    escala: 1e77,
     rinde: 2e72,
     familia: 'tropical',
     colores: { fondo: '#e6c667', seca: '#a97f35', mojada: '#6b4d1d' },
@@ -244,9 +247,9 @@ export const PLANETAS: Planeta[] = [
   {
     nombre: 'Kepler-442 b',
     ayuda: 'Otro sol, mucha lluvia y flores por todas partes',
-    costo: 1e92,
+    costo: 2e95,
     nave: 10,
-    escala: 1e90,
+    escala: 2e93,
     rinde: 2e88,
     agua: 0.5,
     familia: 'flor',

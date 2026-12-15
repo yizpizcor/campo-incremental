@@ -17,18 +17,20 @@ import {
   RIEGOS_POR_SEGUNDO,
   SISTEMA_IDS,
   SISTEMAS,
+  CRECIMIENTO_FLOTA,
+  MAX_FLOTA,
   VEHICULOS,
   type EquipoId,
   type Familia,
 } from './config';
 import { dinero, duracion, numero } from './formato';
-import { cargar, cobrarAusencia, guardar, leer, serializar } from './guardado';
+import { CLAVE_PARTIDA, cargar, cobrarAusencia, guardar, leer, serializar } from './guardado';
 import {
   abrirCampo,
   avanzar,
   bono,
   calcularRiego,
-  carga,
+  multiplicador,
   colonizar,
   comprar,
   comprarVehiculo,
@@ -170,7 +172,7 @@ const filaMejora = crearFila(() => mejorar(estado, campo()), false);
 // El transporte más nuevo va arriba: es el que más importa.
 const filasFlota = VEHICULOS.map((_, i) => ({
   i,
-  ...crearFila(() => comprarVehiculo(estado, i, cuantos(precioVehiculo(estado, i))), true, 'flota'),
+  ...crearFila(() => comprarVehiculo(estado, i, unidades(i)), false, 'flota'),
 })).reverse();
 $('flota').append(...filasFlota.map((f) => f.li));
 
@@ -201,7 +203,11 @@ const cultivos = CULTIVO_IDS.map((id) => {
   };
 });
 
-const cuantos = (precio: Decimal) => (cantidad === 'max' ? Math.max(1, maximoComprable(precio, estado.dinero)) : cantidad);
+const cuantos = (precio: Decimal, crecimiento?: number) =>
+  cantidad === 'max' ? Math.max(1, maximoComprable(precio, estado.dinero, crecimiento)) : cantidad;
+/** Unidades de un transporte que se comprarían, sin pasar del máximo. */
+const unidades = (i: number) =>
+  Math.max(1, Math.min(MAX_FLOTA - estado.flota[i], cuantos(precioVehiculo(estado, i), CRECIMIENTO_FLOTA)));
 const aComprar = (id: EquipoId) => cuantos(precioEquipo(campo(), id));
 // --- Pintado ---
 
@@ -251,7 +257,7 @@ function pintarPestanas(promedio: Decimal) {
   pintarPestana(pestanaLogistica, {
     visible: true,
     activa: enLogistica,
-    texto: `Vende a ×${promedio.toNumber().toFixed(2).replace('.', ',')}`,
+    texto: `Vende a ×${numero(promedio)}`,
   });
   lugares.forEach((l, i) => {
     const abierto = i < estado.planetas.length;
@@ -277,52 +283,42 @@ function pintarPestanas(promedio: Decimal) {
 }
 
 function pintarLogistica(cosecha: Decimal, venta: Venta) {
-  dibujarRutas(estado.flota, venta);
-  const llevado = cosecha.minus(venta.resto);
-  const parte = cosecha.gt(0) ? llevado.div(cosecha).toNumber() : 0;
-  $('caudal').style.transform = `scaleX(${parte.toFixed(3)})`;
-  const mejor = estado.flota.reduce((ultimo, n, i) => (n > 0 ? i : ultimo), -1);
-  const lleno = mejor >= 0 && cosecha.gt(carga(mejor, estado.flota[mejor]));
+  dibujarRutas(estado.flota);
   texto(
     $('diagnostico'),
-    mejor < 0
-      ? 'Sin transporte: todo se vende barato en el campo'
-      : lleno
-        ? `${VEHICULOS[mejor].nombre}: va al tope, falta capacidad`
-        : 'Toda la cosecha llega al mejor mercado',
+    venta.multiplicador.gt(1)
+      ? `Tu flota multiplica todas tus ventas ×${numero(venta.multiplicador)}`
+      : 'Sin transporte: todo se vende al precio del campo',
   );
-  texto($('litros'), `Se transporta ${Math.floor(parte * 100 + 1e-9)} %`);
+  texto($('litros'), '');
   texto($('escala'), `Cosechas ${dinero(cosecha)}/s y la vendes en ${dinero(venta.ingreso)}/s`);
 
   texto($('nombre-campo'), 'Logística');
-  texto($('ayuda-campo'), 'Lleva la cosecha de todos tus campos a mercados que pagan más.');
+  texto($('ayuda-campo'), `Cada transporte multiplica lo que ganan todos tus campos, y entre ellos se multiplican. Puedes tener ${MAX_FLOTA} unidades de cada uno.`);
   const visibles = vehiculosVisibles(estado);
   for (const f of filasFlota) {
     const { i } = f;
     const nivel = estado.flota[i];
-    // Los transportes viejos que ya no llevan nada dejan de estorbar.
-    f.li.hidden = i >= visibles || (i < visibles - 5 && venta.llevado[i].eq(0));
+    f.li.hidden = i >= visibles;
     if (f.li.hidden) continue;
-    const { nombre, destino, precio: paga } = VEHICULOS[i];
+    const { nombre, destino, suma } = VEHICULOS[i];
     const precio = precioVehiculo(estado, i);
-    const n = nivel ? cuantos(precio) : 1;
-    const enTramo = nivel % NIVELES_POR_DUPLICACION;
+    const n = nivel ? unidades(i) : 1;
+    const completo = nivel >= MAX_FLOTA;
     const abre = PLANETAS.find((p) => p.nave === i && p.costo > 0);
     texto(f.nombre, nombre);
-    texto(f.nivel, nivel ? `nivel ${nivel}` : '');
-    texto(f.ayuda, `${destino}: paga ×${numero(paga)}${abre && !nivel ? `. Permite viajar a ${abre.nombre}` : ''}`);
+    texto(f.nivel, nivel ? `${nivel} de ${MAX_FLOTA}` : '');
+    texto(f.ayuda, `${destino}${abre && !nivel ? `. Permite viajar a ${abre.nombre}` : ''}`);
     texto(
       f.detalle,
       nivel
-        ? `Lleva ${dinero(venta.llevado[i])} de ${dinero(carga(i, nivel))}/s, rinde el doble en ${NIVELES_POR_DUPLICACION - enTramo}`
-        : `Lleva hasta ${dinero(carga(i, 1))}/s de cosecha`,
+        ? `Multiplica tus ventas ×${numero(multiplicador(i, nivel))}${completo ? '' : `; con ${MAX_FLOTA}, ×${numero(multiplicador(i, MAX_FLOTA))}`}`
+        : `Cada unidad suma ×${numero(suma)} a todas tus ventas`,
     );
-    f.barra!.style.transform = `scaleX(${enTramo / NIVELES_POR_DUPLICACION})`;
     const conMas = estado.flota.map((v, k) => (k === i ? v + n : v));
-    const suma = efecto(venta.ingreso, vender(conMas, cosecha).ingreso);
-    texto(f.efecto, i < mejor && suma === SIN_EFECTO ? 'Ya aporta poco' : suma);
-    pintarCompra(f, costo(precio, n), n);
-    f.li.classList.toggle('urgente', i === mejor && lleno);
+    texto(f.efecto, efecto(venta.ingreso, vender(conMas, cosecha).ingreso));
+    f.boton.hidden = completo;
+    if (!completo) pintarCompra(f, costo(precio, n, CRECIMIENTO_FLOTA), n);
   }
 }
 function pintarCampo(r: Riego) {
@@ -425,6 +421,7 @@ function pintar() {
   document.body.style.setProperty('--pasto', PLANETAS[enLogistica ? 0 : planeta].colores.fondo);
   $('lienzo').hidden = $('equipos').hidden = $('siembra').hidden = enLogistica;
   $('rutas').hidden = $('flota').hidden = !enLogistica;
+  $('tuberia').hidden = enLogistica;
   pintarPestanas(promedio);
   if (enLogistica) {
     pintarLogistica(cosecha, venta);
@@ -495,7 +492,12 @@ $('pegar').onclick = () => {
   planeta = elegido = 0;
   enLogistica = false;
   guardar(estado);
-  texto($('traslado'), 'Partida cargada.');
+  const transportes = estado.flota.filter((n) => n > 0).length;
+  const campos = estado.planetas.flat().length;
+  texto(
+    $('traslado'),
+    `Partida cargada: ${dinero(estado.dinero)}, ${campos} ${campos === 1 ? 'campo' : 'campos'} y ${transportes} ${transportes === 1 ? 'transporte' : 'transportes'}.`,
+  );
   pintar();
 };
 
@@ -548,5 +550,19 @@ document.addEventListener('visibilitychange', () => {
   if (document.hidden) guardarAhora();
 });
 window.addEventListener('pagehide', guardarAhora);
+
+// Con el juego abierto en dos pestañas, la que se quedó atrás sobrescribiría a la otra.
+// Por eso cada pestaña adopta lo que guarde cualquier otra.
+window.addEventListener('storage', (e) => {
+  if (e.key !== CLAVE_PARTIDA || !e.newValue) return;
+  try {
+    estado = leer(e.newValue).estado;
+  } catch {
+    return;
+  }
+  if (planeta >= estado.planetas.length) planeta = 0;
+  if (elegido >= campos().length) elegido = 0;
+  pintar();
+});
 
 pintar();

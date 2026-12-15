@@ -1,6 +1,6 @@
 import type Decimal from 'break_infinity.js';
 import { expect, it } from 'vitest';
-import { CULTIVO_IDS, CULTIVOS, HERRAMIENTAS, PLANETAS, SISTEMAS, VEHICULOS } from './config';
+import { CULTIVO_IDS, CULTIVOS, HERRAMIENTAS, MAX_FLOTA, PLANETAS, SISTEMAS, VEHICULOS } from './config';
 import { dinero } from './formato';
 import {
   abrirCampo,
@@ -113,7 +113,7 @@ it('ritmo del juego', () => {
         };
       });
       e.flota.forEach((nivel, v) => {
-        if (!nivel) return;
+        if (!nivel || nivel >= MAX_FLOTA) return;
         const conMas = e.flota.map((n, k) => (k === v ? n + 1 : n));
         opciones.push({
           comprar: () => comprarVehiculo(e, v, 1),

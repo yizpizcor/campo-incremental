@@ -1,5 +1,4 @@
 import { VEHICULOS } from './config';
-import type { Venta } from './juego';
 
 // Dibuja las rutas: un carril por transporte, del camino de tierra al espacio.
 // Igual que el campo, solo redibuja cuando algo visible cambia.
@@ -118,15 +117,16 @@ export function crearRutas(lienzo: HTMLCanvasElement) {
     repetir();
   });
 
-  return function dibujar(flota: number[], venta: Venta) {
-    repetir = () => dibujar(flota, venta);
+  return function dibujar(flota: number[]) {
+    repetir = () => dibujar(flota);
     if (!ancho || !alto) return;
     const carriles = flota
-      .map((nivel, i) => ({ i, cuantos: Math.min(5, 1 + Math.floor(nivel / 10)), conCarga: venta.llevado[i].gt(0), nivel }))
+      .map((nivel, i) => ({ i, cuantos: Math.ceil(nivel / 2), nivel }))
       .filter((c) => c.nivel > 0)
       .slice(-MAX_CARRILES)
       .reverse();
-    const clave = carriles.map((c) => [c.i, c.cuantos, c.conCarga].join()).join(';');
+    const nivelDe = (i: number) => flota[i];
+    const clave = carriles.map((c) => [c.i, c.cuantos, c.nivel].join()).join(';');
     if (clave === ultima) return;
     ultima = clave;
 
@@ -143,7 +143,7 @@ export function crearRutas(lienzo: HTMLCanvasElement) {
     }
 
     const h = Math.min(alto / carriles.length, 120);
-    carriles.forEach(({ i, cuantos, conCarga }, fila) => {
+    carriles.forEach(({ i, cuantos }, fila) => {
       const y = fila * h;
       const a = ambiente(i);
       // Un píxel de más evita rendijas entre carriles.
@@ -163,10 +163,8 @@ export function crearRutas(lienzo: HTMLCanvasElement) {
       ctx.textAlign = 'left';
       ctx.fillText(VEHICULOS[i].destino, 10, y + h * 0.06);
       ctx.textAlign = 'right';
-      ctx.fillText(`paga ×${String(VEHICULOS[i].precio).replace('.', ',')}`, ancho - 10, y + h * 0.06);
+      ctx.fillText(`×${String(1 + VEHICULOS[i].suma * nivelDe(i)).replace('.', ',')}`, ancho - 10, y + h * 0.06);
 
-      // Sin carga se ven apagados: ya no hacen falta.
-      ctx.globalAlpha = conCarga ? 1 : 0.35;
       for (let n = 0; n < cuantos; n++) {
         ctx.save();
         ctx.translate(ancho * ((n + 0.5) / cuantos), centro);
@@ -174,7 +172,6 @@ export function crearRutas(lienzo: HTMLCanvasElement) {
         FORMAS[i](ctx);
         ctx.restore();
       }
-      ctx.globalAlpha = 1;
     });
   };
 }

@@ -2,6 +2,8 @@ import Decimal from 'break_infinity.js';
 import {
   BONO_FAMILIA,
   CRECIMIENTO,
+  CRECIMIENTO_FLOTA,
+  MAX_FLOTA,
   CULTIVO_IDS,
   CULTIVOS,
   FRACCION_MANUAL,
@@ -118,31 +120,20 @@ export const cosechaTotal = (estado: Estado) =>
 
 // --- Logística ---
 
-export const carga = (vehiculo: number, nivel: number): Decimal =>
-  acumulado(nivel).times(VEHICULOS[vehiculo].aporte);
+/** Cuántas veces multiplica las ventas un transporte con esas unidades. */
+export const multiplicador = (vehiculo: number, nivel: number) => 1 + VEHICULOS[vehiculo].suma * nivel;
 
 export interface Venta {
   ingreso: Decimal;
-  /** Cosecha que lleva cada transporte. */
-  llevado: Decimal[];
-  /** Cosecha que se vende en el campo por falta de transporte. */
-  resto: Decimal;
+  /** Cuántas veces multiplica la flota completa lo cosechado. */
+  multiplicador: Decimal;
 }
 
-/** Reparte la cosecha entre los transportes, partiendo por el que mejor paga. */
+/** Cada transporte multiplica todas las ventas, y entre ellos se multiplican. */
 export function vender(flota: number[], cosecha: Decimal): Venta {
-  const llevado = flota.map(() => new Decimal(0));
-  let resto = cosecha;
-  let ingreso = cosecha;
-  for (let i = flota.length - 1; i >= 0; i--) {
-    if (!flota[i]) continue;
-    llevado[i] = Decimal.min(resto, carga(i, flota[i]));
-    resto = resto.minus(llevado[i]);
-    ingreso = ingreso.plus(llevado[i].times(VEHICULOS[i].precio - 1));
-  }
-  return { ingreso, llevado, resto };
+  const total = new Decimal(flota.reduce((m, nivel, i) => m * multiplicador(i, nivel), 1));
+  return { ingreso: cosecha.times(total), multiplicador: total };
 }
-
 export const ingresoTotal = (estado: Estado) => vender(estado.flota, cosechaTotal(estado)).ingreso;
 
 /** La logística aparece junto con el segundo campo. */
@@ -166,25 +157,24 @@ export const precioEquipo = (campo: Campo, equipo: EquipoId): Decimal => {
 };
 
 export const precioVehiculo = (estado: Estado, i: number): Decimal =>
-  Decimal.pow(CRECIMIENTO, estado.flota[i]).times(VEHICULOS[i].costoBase);
+  Decimal.pow(CRECIMIENTO_FLOTA, estado.flota[i]).times(VEHICULOS[i].costoBase);
 
 /** Lo que cuestan varios niveles seguidos, partiendo de un precio. */
-export function costo(precio: Decimal, cantidad: number): Decimal {
+export function costo(precio: Decimal, cantidad: number, crecimiento = CRECIMIENTO): Decimal {
   if (cantidad === 1) return precio;
-  return precio.times(Decimal.pow(CRECIMIENTO, cantidad).minus(1)).div(CRECIMIENTO - 1);
+  return precio.times(Decimal.pow(crecimiento, cantidad).minus(1)).div(crecimiento - 1);
 }
 
 /** Cuántos niveles alcanzan con ese dinero. */
-export function maximoComprable(precio: Decimal, dinero: Decimal): number {
+export function maximoComprable(precio: Decimal, dinero: Decimal, crecimiento = CRECIMIENTO): number {
   if (dinero.lt(precio)) return 0;
-  const razon = dinero.div(precio).times(CRECIMIENTO - 1).plus(1);
-  let n = Math.max(1, Math.floor(razon.log10() / Math.log10(CRECIMIENTO)));
+  const razon = dinero.div(precio).times(crecimiento - 1).plus(1);
+  let n = Math.max(1, Math.floor(razon.log10() / Math.log10(crecimiento)));
   // El logaritmo puede errar por uno en el borde: se corrige con el costo exacto.
-  while (n > 1 && costo(precio, n).gt(dinero)) n--;
-  while (costo(precio, n + 1).lte(dinero)) n++;
+  while (n > 1 && costo(precio, n, crecimiento).gt(dinero)) n--;
+  while (costo(precio, n + 1, crecimiento).lte(dinero)) n++;
   return n;
 }
-
 export function comprar(estado: Estado, campo: Campo, equipo: EquipoId, cantidad: number): boolean {
   if (cantidad < 1 || !pagar(estado, costo(precioEquipo(campo, equipo), cantidad))) return false;
   campo[equipo] += cantidad;
@@ -193,7 +183,8 @@ export function comprar(estado: Estado, campo: Campo, equipo: EquipoId, cantidad
 
 export function comprarVehiculo(estado: Estado, i: number, cantidad: number): boolean {
   if (!hayLogistica(estado) || i >= vehiculosVisibles(estado)) return false;
-  if (cantidad < 1 || !pagar(estado, costo(precioVehiculo(estado, i), cantidad))) return false;
+  if (cantidad < 1 || estado.flota[i] + cantidad > MAX_FLOTA) return false;
+  if (!pagar(estado, costo(precioVehiculo(estado, i), cantidad, CRECIMIENTO_FLOTA))) return false;
   estado.flota[i] += cantidad;
   return true;
 }

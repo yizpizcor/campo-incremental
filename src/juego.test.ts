@@ -6,7 +6,6 @@ import { cobrarAusencia, leer, serializar } from './guardado';
 import {
   abrirCampo,
   calcularRiego,
-  carga,
   colonizar,
   comprar,
   comprarVehiculo,
@@ -140,15 +139,21 @@ describe('logística y planetas', () => {
     expect(vender(flota({}), new Decimal(500)).ingreso.toNumber()).toBe(500);
   });
 
-  it('llena primero el mercado que mejor paga y el resto baja al siguiente', () => {
-    const camion = carga(1, 1).toNumber();
-    const van = carga(0, 1).toNumber();
-    const { ingreso, llevado, resto } = vender(flota({ 0: 1, 1: 1 }), new Decimal(camion + van + 10));
-    expect(llevado.slice(0, 2).map(Number)).toEqual([van, camion]);
-    expect(resto.toNumber()).toBe(10);
-    expect(ingreso.toNumber()).toBeCloseTo(camion * 2 + van * 1.5 + 10, 3);
+  it('cada transporte multiplica todo y entre ellos se multiplican', () => {
+    // 10 vans: ×2. 5 camiones: ×1,5. Juntos: ×3.
+    const { ingreso, multiplicador } = vender(flota({ 0: 10, 1: 5 }), new Decimal(500));
+    expect(multiplicador.toNumber()).toBeCloseTo(3, 9);
+    expect(ingreso.toNumber()).toBeCloseTo(1500, 6);
   });
 
+  it('no se pasa de 10 unidades por transporte', () => {
+    const e = estadoInicial();
+    e.dinero = new Decimal('1e200');
+    abrirCampo(e);
+    expect(comprarVehiculo(e, 0, 11)).toBe(false);
+    expect(comprarVehiculo(e, 0, 10)).toBe(true);
+    expect(comprarVehiculo(e, 0, 1)).toBe(false);
+  });
   it('los transportes se conocen de a uno y después del segundo campo', () => {
     const e = estadoInicial();
     e.dinero = new Decimal('1e200');

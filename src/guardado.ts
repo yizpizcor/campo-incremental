@@ -3,6 +3,7 @@ import {
   CULTIVO_IDS,
   HERRAMIENTAS,
   HORAS_MAX_AUSENTE,
+  MAX_FLOTA,
   PLANETAS,
   SISTEMA_IDS,
   SISTEMAS,
@@ -10,7 +11,7 @@ import {
 } from './config';
 import { avanzar, estadoInicial, type Estado } from './juego';
 
-const CLAVE = 'campo-incremental';
+export const CLAVE_PARTIDA = 'campo-incremental';
 const CLAVE_RESPALDO = 'campo-incremental-danado';
 const VERSION = 3;
 
@@ -69,8 +70,11 @@ export function leer(texto: string): Partida {
     dinero,
     cultivos,
     herramienta: entero(datos.herramienta, 0, HERRAMIENTAS.length - 1, 'herramienta'),
-    // Lo que falte en la lista son transportes agregados después de guardar.
-    flota: VEHICULOS.map((_, i) => entero(datos.flota[i] ?? 0, 0, Number.MAX_SAFE_INTEGER, 'flota')),
+    // Lo que falte en la lista son transportes agregados después de guardar. Antes no había
+    // tope de unidades: lo que sobre se descarta.
+    flota: VEHICULOS.map((_, i) =>
+      Math.min(MAX_FLOTA, entero(datos.flota[i] ?? 0, 0, Number.MAX_SAFE_INTEGER, 'flota')),
+    ),
     planetas: datos.planetas.map((campos: any, planeta: number) => {
       if (!Array.isArray(campos)) throw new Error('Partida inválida: campos');
       entero(campos.length, 1, SISTEMA_IDS.length, 'cantidad de campos');
@@ -99,7 +103,7 @@ export function cobrarAusencia(partida: Partida, ahora: number) {
 
 export function guardar(estado: Estado): boolean {
   try {
-    localStorage.setItem(CLAVE, serializar(estado, Date.now()));
+    localStorage.setItem(CLAVE_PARTIDA, serializar(estado, Date.now()));
     return true;
   } catch {
     return false;
@@ -109,7 +113,7 @@ export function guardar(estado: Estado): boolean {
 export function cargar(): Partida | null {
   let texto: string | null = null;
   try {
-    texto = localStorage.getItem(CLAVE);
+    texto = localStorage.getItem(CLAVE_PARTIDA);
     return texto ? leer(texto) : null;
   } catch (error) {
     console.error('No se pudo leer la partida; se guarda una copia aparte.', error);
